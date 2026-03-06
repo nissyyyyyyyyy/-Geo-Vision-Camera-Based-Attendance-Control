@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartVision Geo Attendance Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── TOKENS ─────────────────────────────────────────── */
+:root {
+  --bg:       #0b0f1a;
+  --surface:  #111827;
+  --card:     #162032;
+  --border:   #1e3a5f;
+  --accent:   #00d4ff;
+  --accent2:  #7c3aed;
+  --green:    #00e676;
+  --red:      #ff1744;
+  --amber:    #ffd740;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --radius:   14px;
+  --shadow:   0 8px 32px rgba(0,0,0,.5);
+}
+[data-theme="light"] {
+  --bg: #f0f4ff; --surface: #ffffff; --card: #e8f0fe;
+  --border: #c7d7f0; --text: #0f172a; --muted: #64748b;
+}
+
+/* ── RESET ──────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s}
+
+/* ── ANIMATED BG ────────────────────────────────────── */
+body::before{
+  content:'';position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(ellipse 80% 60% at 20% 10%,rgba(0,212,255,.07) 0%,transparent 60%),
+             radial-gradient(ellipse 60% 50% at 80% 80%,rgba(124,58,237,.08) 0%,transparent 60%);
+  animation:bgPulse 8s ease-in-out infinite alternate;
+}
+@keyframes bgPulse{to{opacity:.6}}
+
+/* ── NAVBAR ─────────────────────────────────────────── */
+.navbar{
+  position:sticky;top:0;z-index:100;
+  background:rgba(11,15,26,.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:0 2rem;
+}
+.nav-inner{max-width:1400px;margin:auto;display:flex;align-items:center;gap:1.5rem;height:64px}
+.logo{display:flex;align-items:center;gap:.7rem;font-size:1.2rem;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+.nav-links{display:flex;gap:.25rem;margin-left:auto}
+.nav-links a{
+  padding:.45rem 1rem;border-radius:8px;font-size:.85rem;font-weight:600;
+  color:var(--muted);text-decoration:none;cursor:pointer;transition:.2s;letter-spacing:.02em;
+}
+.nav-links a.active,.nav-links a:hover{background:var(--card);color:var(--accent)}
+.nav-right{display:flex;align-items:center;gap:.75rem;margin-left:1.5rem}
+.avatar-btn{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;cursor:pointer;font-size:.9rem;display:grid;place-items:center}
+.theme-btn{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:.4rem .7rem;cursor:pointer;font-size:1rem;transition:.2s}
+.theme-btn:hover{border-color:var(--accent)}
+.badge{background:var(--red);color:#fff;border-radius:99px;font-size:.7rem;padding:.1rem .45rem;font-weight:700;font-family:'DM Mono',monospace}
+
+/* ── PAGE SECTIONS ──────────────────────────────────── */
+.page{display:none;animation:fadeUp .4s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.page-inner{max-width:1400px;margin:auto;padding:2rem}
+
+/* ── CARDS / GLASS ──────────────────────────────────── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow)}
+.glass{background:rgba(22,32,50,.7);backdrop-filter:blur(16px)}
+
+/* ── LOGIN / REGISTER ───────────────────────────────── */
+.auth-wrap{display:flex;min-height:calc(100vh - 64px);align-items:center;justify-content:center;padding:2rem}
+.auth-card{width:100%;max-width:460px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:2.5rem;box-shadow:var(--shadow)}
+.auth-card h2{font-size:1.6rem;font-weight:800;margin-bottom:.25rem}
+.auth-card p{color:var(--muted);font-size:.9rem;margin-bottom:2rem}
+.tabs{display:flex;gap:.5rem;margin-bottom:2rem;background:var(--surface);border-radius:10px;padding:.3rem}
+.tab{flex:1;padding:.5rem;border:none;background:none;color:var(--muted);border-radius:8px;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600;font-size:.85rem;transition:.2s}
+.tab.active{background:var(--accent);color:#000}
+
+/* Form fields */
+.field{margin-bottom:1.2rem}
+.field label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.06em}
+.field input,.field select{
+  width:100%;padding:.75rem 1rem;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);font-family:'Syne',sans-serif;font-size:.9rem;
+  outline:none;transition:.2s;
+}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.12)}
+.field input::placeholder{color:var(--muted)}
+
+/* Step indicator */
+.steps{display:flex;gap:.5rem;margin-bottom:1.5rem}
+.step-dot{flex:1;height:3px;border-radius:99px;background:var(--border);transition:.3s}
+.step-dot.done{background:var(--accent)}
+
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.75rem 1.5rem;border-radius:10px;border:none;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;cursor:pointer;transition:.2s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-ghost{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--accent)}
+.btn-danger{background:rgba(255,23,68,.15);color:var(--red);border:1px solid rgba(255,23,68,.3)}
+.btn-success{background:rgba(0,230,118,.15);color:var(--green);border:1px solid rgba(0,230,118,.3)}
+.btn-full{width:100%;justify-content:center}
+
+/* Password strength */
+.pw-bars{display:flex;gap:4px;margin-top:.5rem}
+.pw-bar{flex:1;height:4px;border-radius:99px;background:var(--border);transition:.3s}
+.pw-bar.weak{background:var(--red)}
+.pw-bar.fair{background:var(--amber)}
+.pw-bar.strong{background:var(--green)}
+.pw-hint{font-size:.75rem;margin-top:.4rem;color:var(--muted)}
+
+/* Camera */
+.camera-box{border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3;position:relative;border:1px solid var(--border)}
+.camera-box video,.camera-box canvas{width:100%;height:100%;object-fit:cover;position:absolute;top:0;left:0}
+.camera-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.5rem;color:var(--muted);font-size:.85rem}
+.cam-controls{display:flex;gap:.5rem;margin-top:.75rem;flex-wrap:wrap}
+
+/* ── DASHBOARD ───────────────────────────────────────── */
+.dash-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;flex-wrap:wrap;gap:1rem}
+.dash-title{font-size:1.5rem;font-weight:800}
+.dash-subtitle{color:var(--muted);font-size:.85rem;margin-top:.2rem}
+
+/* Stat grid */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:2rem}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;position:relative;overflow:hidden;transition:.25s}
+.stat-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.stat-card::before{content:'';position:absolute;top:-30px;right:-30px;width:80px;height:80px;border-radius:50%;background:var(--accent-glow,rgba(0,212,255,.08))}
+.stat-icon{font-size:1.4rem;margin-bottom:.5rem}
+.stat-val{font-size:2rem;font-weight:800;font-family:'DM Mono',monospace;line-height:1}
+.stat-label{font-size:.75rem;color:var(--muted);margin-top:.3rem;text-transform:uppercase;letter-spacing:.06em}
+.stat-trend{font-size:.75rem;margin-top:.4rem;font-weight:600}
+.trend-up{color:var(--green)} .trend-dn{color:var(--red)}
+
+/* Session panel */
+.session-panel{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem}
+@media(max-width:768px){.session-panel{grid-template-columns:1fr}}
+.session-controls{display:flex;flex-direction:column;gap:.75rem}
+.timer-display{font-family:'DM Mono',monospace;font-size:3rem;font-weight:500;color:var(--accent);text-align:center;padding:1rem;border-radius:12px;background:var(--surface);border:1px solid var(--border);letter-spacing:.05em}
+.timer-display.running{animation:timerPulse 1s ease-in-out infinite}
+@keyframes timerPulse{50%{box-shadow:0 0 20px rgba(0,212,255,.3)}}
+.session-active-badge{display:inline-flex;align-items:center;gap:.4rem;background:rgba(0,230,118,.12);border:1px solid rgba(0,230,118,.3);color:var(--green);border-radius:99px;padding:.3rem .8rem;font-size:.8rem;font-weight:700}
+.session-active-badge::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* Geofence */
+.radius-row{display:flex;align-items:center;gap:.75rem;margin-top:.5rem}
+input[type=range]{-webkit-appearance:none;flex:1;height:4px;background:var(--border);border-radius:99px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 8px var(--accent)}
+.radius-val{font-family:'DM Mono',monospace;font-size:.85rem;color:var(--accent);white-space:nowrap;min-width:50px}
+
+/* Search / filters */
+.search-row{display:flex;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap}
+.search-input-wrap{flex:1;position:relative;min-width:200px}
+.search-input-wrap input{width:100%;padding:.7rem 1rem .7rem 2.5rem;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-family:'Syne',sans-serif;font-size:.9rem;outline:none;transition:.2s}
+.search-input-wrap input:focus{border-color:var(--accent)}
+.search-icon{position:absolute;left:.75rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.9rem}
+.filter-pills{display:flex;gap:.4rem;flex-wrap:wrap}
+.pill{padding:.4rem .9rem;border-radius:99px;border:1px solid var(--border);background:none;color:var(--muted);font-family:'Syne',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:.2s}
+.pill.active{background:var(--accent);color:#000;border-color:var(--accent)}
+
+/* Table */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+thead th{background:var(--surface);padding:.85rem 1rem;text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);border-bottom:1px solid var(--border);cursor:pointer;user-select:none;white-space:nowrap}
+thead th:hover{color:var(--accent)}
+tbody tr{border-bottom:1px solid rgba(30,58,95,.5);transition:.15s}
+tbody tr:hover{background:rgba(0,212,255,.04)}
+tbody td{padding:.85rem 1rem;vertical-align:middle}
+.attendance-pct{font-family:'DM Mono',monospace;font-weight:600}
+.pct-good{color:var(--green)} .pct-warn{color:var(--amber)} .pct-bad{color:var(--red)}
+.pct-bar-wrap{width:80px;height:5px;background:var(--border);border-radius:99px;margin-top:4px}
+.pct-bar{height:100%;border-radius:99px}
+.status-chip{display:inline-flex;padding:.2rem .65rem;border-radius:99px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.chip-present{background:rgba(0,230,118,.12);color:var(--green);border:1px solid rgba(0,230,118,.25)}
+.chip-absent{background:rgba(255,23,68,.12);color:var(--red);border:1px solid rgba(255,23,68,.25)}
+
+/* ── STUDENT DASHBOARD ──────────────────────────────── */
+.mark-panel{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem}
+@media(max-width:768px){.mark-panel{grid-template-columns:1fr}}
+.cam-stream{border-radius:12px;overflow:hidden;aspect-ratio:4/3;background:#000;position:relative;border:1px solid var(--border)}
+.cam-stream video{width:100%;height:100%;object-fit:cover}
+.mark-info{display:flex;flex-direction:column;gap:.75rem}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;background:var(--surface);border-radius:10px;border:1px solid var(--border);font-size:.85rem}
+.info-row span:first-child{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em}
+.info-val{font-family:'DM Mono',monospace;font-weight:600}
+.gps-status{display:flex;align-items:center;gap:.4rem;font-size:.8rem}
+.gps-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 1.2s infinite}
+
+/* ── MY ATTENDANCE TAB ──────────────────────────────── */
+.my-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.5rem}
+.my-stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1rem;text-align:center}
+.my-stat .big{font-size:1.8rem;font-weight:800;font-family:'DM Mono',monospace}
+.my-stat .lbl{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:.2rem}
+
+/* ── TOAST ──────────────────────────────────────────── */
+#toastArea{position:fixed;bottom:1.5rem;right:1.5rem;z-index:9999;display:flex;flex-direction:column;gap:.5rem}
+.toast{display:flex;align-items:center;gap:.75rem;padding:.85rem 1.2rem;border-radius:12px;border:1px solid var(--border);background:var(--card);box-shadow:var(--shadow);font-size:.85rem;font-weight:600;animation:slideIn .3s ease;min-width:240px}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+.toast.success{border-color:rgba(0,230,118,.4);background:rgba(0,230,118,.08)}
+.toast.error{border-color:rgba(255,23,68,.4);background:rgba(255,23,68,.08)}
+.toast.info{border-color:rgba(0,212,255,.4);background:rgba(0,212,255,.08)}
+
+/* ── MODAL ──────────────────────────────────────────── */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:2rem;max-width:420px;width:90%;box-shadow:var(--shadow);animation:fadeUp .3s ease}
+.modal h3{font-size:1.2rem;font-weight:800;margin-bottom:.5rem}
+.modal p{color:var(--muted);font-size:.85rem;margin-bottom:1.5rem}
+.modal-actions{display:flex;gap:.75rem;justify-content:flex-end}
+
+/* ── MISC ────────────────────────────────────────────── */
+.divider{border:none;border-top:1px solid var(--border);margin:1.5rem 0}
+.section-title{font-size:1rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--muted)}
+.empty-state .big-icon{font-size:3rem;margin-bottom:.75rem}
+.chip-role{display:inline-flex;padding:.2rem .7rem;border-radius:99px;font-size:.72rem;font-weight:700;text-transform:uppercase}
+.chip-teacher{background:rgba(124,58,237,.15);color:#a78bfa;border:1px solid rgba(124,58,237,.3)}
+.chip-student{background:rgba(0,212,255,.12);color:var(--accent);border:1px solid rgba(0,212,255,.25)}
+
+/* ── BACK BUTTON ─────────────────────────────────────── */
+.back-btn{display:inline-flex;align-items:center;gap:.4rem;background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:.4rem .9rem;cursor:pointer;font-family:'Syne',sans-serif;font-size:.82rem;font-weight:600;transition:.2s;margin-bottom:1.25rem;text-decoration:none}
+.back-btn:hover{border-color:var(--accent);color:var(--accent)}
+.back-btn svg{width:14px;height:14px;flex-shrink:0}
+
+/* ── PERIOD SELECT (student mark page) ──────────────── */
+.period-select-row{display:flex;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap}
+.period-select-row .field{flex:1;margin:0;min-width:160px}
+
+/* ── PROFILE MODAL EXTRAS ───────────────────────────── */
+.pm-stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.75rem;text-align:center}
+.pm-stat .v{font-size:1.4rem;font-weight:800;font-family:'DM Mono',monospace}
+.pm-stat .l{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:.15rem}
+.photo-card{border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--surface);position:relative}
+.photo-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.photo-card .photo-label{padding:.4rem .5rem;font-size:.7rem;color:var(--muted)}
+.photo-card .photo-period{font-weight:700;color:var(--text);font-size:.75rem}
+.loc-badge{display:inline-flex;align-items:center;gap:.25rem;font-size:.7rem;padding:.15rem .5rem;border-radius:99px;font-weight:600}
+.loc-ok{background:rgba(0,230,118,.12);color:var(--green);border:1px solid rgba(0,230,118,.3)}
+.loc-warn{background:rgba(255,215,64,.12);color:var(--amber);border:1px solid rgba(255,215,64,.3)}
+.loc-bad{background:rgba(255,23,68,.12);color:var(--red);border:1px solid rgba(255,23,68,.3)}
+</style>
+</head>
+<body>
+
+<!-- ── NAVBAR ─────────────────────────────────────────── -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <div class="logo">
+      <div class="logo-dot"></div>
+      SmartVision<span style="color:var(--accent)">Pro</span>
+    </div>
+    <div class="nav-links" id="navLinks" style="display:none">
+      <a onclick="showPage('dashboard')" class="active" id="nav-dashboard">📊 Dashboard</a>
+      <a onclick="showPage('attendance')" id="nav-attendance">📸 Attendance</a>
+      <a onclick="showPage('myattendance')" id="nav-myattendance">📋 My Records</a>
+      <a onclick="showPage('analytics')" id="nav-analytics">📈 Analytics</a>
+    </div>
+    <div class="nav-right">
+      <span id="navRoleBadge"></span>
+      <span id="navUserName" style="font-size:.85rem;font-weight:600;color:var(--muted)"></span>
+      <button class="theme-btn" onclick="toggleTheme()">🌙</button>
+      <button class="avatar-btn" id="logoutBtn" onclick="logout()" style="display:none" title="Logout">⏏</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ── AUTH PAGE ──────────────────────────────────────── -->
+<div class="page active" id="page-auth">
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h2>SmartVision Pro</h2>
+      <p>Geo-verified digital attendance system</p>
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('login')">Login</button>
+        <button class="tab" onclick="switchTab('register')">Register</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="loginForm">
+        <div class="field">
+          <label>Role</label>
+          <select id="loginRole">
+            <option value="student">Student</option>
+            <option value="teacher">Teacher</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>College ID</label>
+          <input type="text" id="loginId" placeholder="e.g. CS2023001" autocomplete="username">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="loginPw" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="doLogin()">Login →</button>
+        <div id="teacherHint" style="display:none;margin-top:.75rem;padding:.65rem .9rem;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.3);border-radius:8px;font-size:.78rem;color:#a78bfa;line-height:1.6">
+          <strong>Teacher credentials:</strong><br>ID: <code style="background:rgba(255,255,255,.1);padding:.1rem .3rem;border-radius:4px">TEACHER01</code> &nbsp; Password: <code style="background:rgba(255,255,255,.1);padding:.1rem .3rem;border-radius:4px">Teacher@123</code>
+        </div>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="registerForm" style="display:none">
+        <div class="steps">
+          <div class="step-dot done" id="sd1"></div>
+          <div class="step-dot" id="sd2"></div>
+          <div class="step-dot" id="sd3"></div>
+        </div>
+
+        <!-- Step 1 -->
+        <div id="rs1">
+          <div class="field">
+            <label>Full Name</label>
+            <input type="text" id="rName" placeholder="Your full name">
+          </div>
+          <div class="field">
+            <label>College ID</label>
+            <input type="text" id="rId" placeholder="CS2023001">
+          </div>
+          <div class="field">
+            <label>Email</label>
+            <input type="email" id="rEmail" placeholder="you@college.edu">
+          </div>
+          <div style="display:flex;gap:.75rem;margin-top:1rem">
+            <button class="btn btn-primary btn-full" onclick="regStep(2)">Next →</button>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="rs2" style="display:none">
+          <div class="field">
+            <label>Password</label>
+            <input type="password" id="rPw" placeholder="Create a strong password" oninput="checkPw(this.value)">
+            <div class="pw-bars">
+              <div class="pw-bar" id="pb1"></div>
+              <div class="pw-bar" id="pb2"></div>
+              <div class="pw-bar" id="pb3"></div>
+              <div class="pw-bar" id="pb4"></div>
+            </div>
+            <div class="pw-hint" id="pwHint">Enter a password</div>
+          </div>
+          <div class="field">
+            <label>Confirm Password</label>
+            <input type="password" id="rPw2" placeholder="Repeat password">
+          </div>
+          <div style="display:flex;gap:.75rem;margin-top:1rem">
+            <button class="btn btn-ghost" onclick="regStep(1)">← Back</button>
+            <button class="btn btn-primary btn-full" onclick="regStep(3)">Next →</button>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div id="rs3" style="display:none">
+          <p style="font-size:.85rem;color:var(--muted);margin-bottom:.75rem">Capture your photo for attendance verification</p>
+          <div class="camera-box">
+            <video id="regVideo" autoplay playsinline></video>
+            <canvas id="regCanvas" style="display:none"></canvas>
+            <div class="camera-overlay" id="camOverlay">
+              <div style="font-size:2rem">📷</div>
+              <div>Camera not started</div>
+            </div>
+          </div>
+          <div class="cam-controls">
+            <button class="btn btn-ghost" onclick="startRegCam()">📷 Start</button>
+            <button class="btn btn-primary" onclick="captureRegPhoto()">📸 Capture</button>
+            <button class="btn btn-ghost" onclick="retakeRegPhoto()">🔄 Retake</button>
+          </div>
+          <div style="display:flex;gap:.75rem;margin-top:1rem">
+            <button class="btn btn-ghost" onclick="regStep(2)">← Back</button>
+            <button class="btn btn-primary btn-full" onclick="submitRegister()">✅ Register</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── TEACHER DASHBOARD ──────────────────────────────── -->
+<div class="page" id="page-dashboard">
+  <div class="page-inner">
+    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg> Back</button>
+    <div class="dash-header">
+      <div>
+        <div class="dash-title">Teacher Dashboard</div>
+        <div class="dash-subtitle" id="dashDate"></div>
+      </div>
+      <div id="sessionBadge"></div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid">
+      <div class="stat-card" style="--accent-glow:rgba(0,212,255,.08)">
+        <div class="stat-icon">👥</div>
+        <div class="stat-val" id="stTotal">0</div>
+        <div class="stat-label">Total Students</div>
+        <div class="stat-trend trend-up" id="stTrend">–</div>
+      </div>
+      <div class="stat-card" style="--accent-glow:rgba(0,230,118,.08)">
+        <div class="stat-icon">✅</div>
+        <div class="stat-val" id="stPresent">0</div>
+        <div class="stat-label">Present Today</div>
+      </div>
+      <div class="stat-card" style="--accent-glow:rgba(255,215,64,.08)">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-val" id="stDefaulters">0</div>
+        <div class="stat-label">Below 75%</div>
+      </div>
+      <div class="stat-card" style="--accent-glow:rgba(124,58,237,.08)">
+        <div class="stat-icon">📊</div>
+        <div class="stat-val" id="stAvg">0%</div>
+        <div class="stat-label">Average Attendance</div>
+      </div>
+    </div>
+
+    <!-- Session Panel -->
+    <div class="section-title">Session Control</div>
+    <div class="session-panel">
+      <div class="card">
+        <div class="session-controls">
+          <div class="field">
+            <label>Subject</label>
+            <select id="subjectSel">
+              <option>Data Structures</option>
+              <option>Web Development</option>
+              <option>Algorithms</option>
+              <option>Database Systems</option>
+              <option>Operating Systems</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Period</label>
+            <select id="periodSel">
+              <option>Period 1 (9:00–9:50)</option>
+              <option>Period 2 (10:00–10:50)</option>
+              <option>Period 3 (11:00–11:50)</option>
+              <option>Period 4 (12:00–12:50)</option>
+              <option>Period 5 (2:00–2:50)</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:.5rem">
+            <button class="btn btn-primary" onclick="startSession()" id="btnStart">▶ Start Session</button>
+            <button class="btn btn-danger" onclick="endSession()" id="btnEnd" style="display:none">⏹ End</button>
+            <button class="btn btn-ghost" onclick="undoLast()" title="Undo last entry">↩ Undo</button>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem">
+        <div class="timer-display" id="timerDisp">50:00</div>
+        <div class="field" style="width:100%;margin:0">
+          <label>Geofence Radius</label>
+          <div class="radius-row">
+            <input type="range" id="radiusSl" min="10" max="500" value="100" oninput="document.getElementById('radiusVl').textContent=this.value+'m'">
+            <div class="radius-val" id="radiusVl">100m</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search + Table -->
+    <div class="section-title">Attendance Records</div>
+    <div class="card">
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="Search by name or ID… (click any row to view full profile)" oninput="filterTable(this.value)">
+        </div>
+        <div class="filter-pills">
+          <button class="pill active" onclick="setFilter('all',this)">All</button>
+          <button class="pill" onclick="setFilter('present',this)">Present</button>
+          <button class="pill" onclick="setFilter('defaulter',this)">Defaulters</button>
+        </div>
+        <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th onclick="sortTable('name')">Student ↕</th>
+              <th onclick="sortTable('id')">ID ↕</th>
+              <th onclick="sortTable('date')">Date ↕</th>
+              <th onclick="sortTable('time')">Time ↕</th>
+              <th onclick="sortTable('subject')">Subject ↕</th>
+              <th onclick="sortTable('period')">Period ↕</th>
+              <th onclick="sortTable('pct')">Att% ↕</th>
+              <th>Location</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="attendTbody"></tbody>
+        </table>
+      </div>
+      <div id="tableEmpty" class="empty-state" style="display:none">
+        <div class="big-icon">📋</div>
+        <div>No records match your filter</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── STUDENT ATTENDANCE PAGE ────────────────────────── -->
+<div class="page" id="page-attendance">
+  <div class="page-inner">
+    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg> Back</button>
+    <div class="dash-header">
+      <div>
+        <div class="dash-title">Mark Attendance</div>
+        <div class="dash-subtitle">Camera + GPS verification required</div>
+      </div>
+      <div id="sessionStatusBadge"></div>
+    </div>
+    <!-- Period selector for student -->
+    <div class="period-select-row">
+      <div class="field">
+        <label>Select Period</label>
+        <select id="studentPeriodSel">
+          <option value="">— Choose Period —</option>
+          <option>Period 1 (9:00–9:50)</option>
+          <option>Period 2 (10:00–10:50)</option>
+          <option>Period 3 (11:00–11:50)</option>
+          <option>Period 4 (12:00–12:50)</option>
+          <option>Period 5 (2:00–2:50)</option>
+        </select>
+      </div>
+    </div>
+    <div class="mark-panel">
+      <div>
+        <div class="cam-stream">
+          <video id="markVideo" autoplay playsinline></video>
+          <div class="camera-overlay" id="markOverlay"><div style="font-size:2rem">📷</div><div>Activate camera to mark attendance</div></div>
+        </div>
+        <div class="cam-controls">
+          <button class="btn btn-ghost" onclick="startMarkCam()">📷 Activate Camera</button>
+          <button class="btn btn-primary" onclick="markAttendance()" id="btnMark" disabled>✅ Mark Present</button>
+        </div>
+      </div>
+      <div class="mark-info">
+        <div class="info-row"><span>Student</span><span class="info-val" id="miName">—</span></div>
+        <div class="info-row"><span>College ID</span><span class="info-val" id="miId">—</span></div>
+        <div class="info-row"><span>Date</span><span class="info-val" id="miDate">—</span></div>
+        <div class="info-row"><span>Time</span><span class="info-val" id="miTime">—</span></div>
+        <div class="info-row"><span>Session Subject</span><span class="info-val" id="miSubject">—</span></div>
+        <div class="info-row"><span>Period</span><span class="info-val" id="miPeriod">—</span></div>
+        <div class="info-row">
+          <span>GPS Status</span>
+          <div class="gps-status" id="gpsStatus"><div class="gps-dot" style="background:var(--muted)"></div>Not acquired</div>
+        </div>
+        <div class="info-row"><span>Coordinates</span><span class="info-val" id="miCoords">—</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MY ATTENDANCE ──────────────────────────────────── -->
+<div class="page" id="page-myattendance">
+  <div class="page-inner">
+    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg> Back</button>
+    <div class="dash-header"><div><div class="dash-title">My Attendance</div></div></div>
+    <div class="my-stats">
+      <div class="my-stat"><div class="big" id="myTotal">0</div><div class="lbl">Classes Held</div></div>
+      <div class="my-stat"><div class="big" id="myPresent">0</div><div class="lbl">Present</div></div>
+      <div class="my-stat"><div class="big" id="myPct">0%</div><div class="lbl">Attendance %</div></div>
+      <div class="my-stat"><div class="big" id="myAbsent">0</div><div class="lbl">Absent</div></div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Day</th><th>Subject</th><th>Period</th><th>Time</th><th>Location</th></tr></thead>
+          <tbody id="myTbody"></tbody>
+        </table>
+      </div>
+      <div id="myEmpty" class="empty-state" style="display:none"><div class="big-icon">📋</div><div>No attendance records yet</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ANALYTICS PAGE ─────────────────────────────────── -->
+<div class="page" id="page-analytics">
+  <div class="page-inner">
+    <button class="back-btn" onclick="goBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg> Back</button>
+    <div class="dash-header"><div><div class="dash-title">Analytics</div></div></div>
+    <div class="stat-grid" id="analyticsGrid"></div>
+    <div class="section-title" style="margin-top:1.5rem">Defaulter List (Below 75%)</div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>ID</th><th>Classes Held</th><th>Present</th><th>Attendance %</th></tr></thead>
+          <tbody id="defaulterTbody"></tbody>
+        </table>
+      </div>
+      <div id="defaulterEmpty" class="empty-state" style="display:none"><div class="big-icon">🎉</div><div>No defaulters! Great attendance.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── STUDENT PROFILE MODAL (Teacher View) ───────────── -->
+<div class="modal-backdrop" id="profileModal">
+  <div class="modal" style="max-width:620px;width:95%;max-height:90vh;overflow-y:auto">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.25rem">
+      <h3 id="pmTitle">Student Profile</h3>
+      <button class="btn btn-ghost" style="padding:.3rem .6rem" onclick="document.getElementById('profileModal').classList.remove('open')">✕</button>
+    </div>
+
+    <!-- Top: photo + basic info -->
+    <div style="display:flex;gap:1.25rem;margin-bottom:1.25rem;flex-wrap:wrap">
+      <div id="pmPhotoWrap" style="flex-shrink:0">
+        <img id="pmPhoto" src="" alt="" style="width:110px;height:110px;border-radius:12px;object-fit:cover;border:2px solid var(--border);display:none">
+        <div id="pmNoPhoto" style="width:110px;height:110px;border-radius:12px;background:var(--surface);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:2.5rem">👤</div>
+      </div>
+      <div style="flex:1;min-width:160px">
+        <div style="font-size:1.3rem;font-weight:800;margin-bottom:.2rem" id="pmName">—</div>
+        <div style="font-family:'DM Mono',monospace;font-size:.8rem;color:var(--muted);margin-bottom:.75rem" id="pmId">—</div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+          <div id="pmPctBadge" style="padding:.3rem .8rem;border-radius:99px;font-size:.8rem;font-weight:700">—%</div>
+          <div id="pmStatusBadge" style="padding:.3rem .8rem;border-radius:99px;font-size:.8rem;font-weight:700">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats row -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-bottom:1.25rem" id="pmStats"></div>
+
+    <!-- Attendance photo grid title -->
+    <div class="section-title" style="margin-bottom:.75rem">Attendance Photos & Location Proof</div>
+    <div id="pmPhotoGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.75rem;margin-bottom:1.25rem"></div>
+
+    <!-- Detailed records table -->
+    <div class="section-title" style="margin-bottom:.75rem">All Records</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Period</th><th>Subject</th><th>Time</th><th>Location</th><th>Verify</th></tr></thead>
+        <tbody id="pmTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST AREA ──────────────────────────────────────── -->
+<div id="toastArea"></div>
+
+<!-- ── MODAL ──────────────────────────────────────────── -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal">
+    <h3 id="modalTitle">Confirm</h3>
+    <p id="modalMsg">Are you sure?</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" id="modalConfirmBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────
+//  DATA LAYER — localStorage backed
+// ─────────────────────────────────────────────────────────
+const DB = {
+  students() { return JSON.parse(localStorage.getItem('sv_students') || '{}') },
+  saveStudents(s) { localStorage.setItem('sv_students', JSON.stringify(s)) },
+  records() { return JSON.parse(localStorage.getItem('sv_records') || '[]') },
+  saveRecords(r) { localStorage.setItem('sv_records', JSON.stringify(r)) },
+  session() { return JSON.parse(localStorage.getItem('sv_session') || 'null') },
+  saveSession(s) { localStorage.setItem('sv_session', JSON.stringify(s)) },
+  clearSession() { localStorage.removeItem('sv_session') },
+  undoStack() { return JSON.parse(localStorage.getItem('sv_undo') || '[]') },
+  pushUndo(id) {
+    const s = this.undoStack();
+    s.push(id);
+    if (s.length > 10) s.shift();
+    localStorage.setItem('sv_undo', JSON.stringify(s));
+  },
+  popUndo() {
+    const s = this.undoStack();
+    const id = s.pop();
+    localStorage.setItem('sv_undo', JSON.stringify(s));
+    return id;
+  }
+};
+
+// Seed teacher account
+const TEACHER = { id:'TEACHER01', pw:'Teacher@123' };
+
+// ─────────────────────────────────────────────────────────
+//  AUTH STATE
+// ─────────────────────────────────────────────────────────
+let currentUser = JSON.parse(sessionStorage.getItem('sv_user') || 'null');
+
+function setUser(u) {
+  currentUser = u;
+  sessionStorage.setItem('sv_user', JSON.stringify(u));
+}
+
+// ─────────────────────────────────────────────────────────
+//  THEME
+// ─────────────────────────────────────────────────────────
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  document.documentElement.setAttribute('data-theme', cur === 'light' ? '' : 'light');
+  document.querySelector('.theme-btn').textContent = cur === 'light' ? '🌙' : '☀️';
+}
+
+// ─────────────────────────────────────────────────────────
+//  TABS
+// ─────────────────────────────────────────────────────────
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((b,i) => b.classList.toggle('active', (i===0&&t==='login')||(i===1&&t==='register')));
+  document.getElementById('loginForm').style.display = t==='login' ? '' : 'none';
+  document.getElementById('registerForm').style.display = t==='register' ? '' : 'none';
+}
+
+// ─────────────────────────────────────────────────────────
+//  PASSWORD STRENGTH
+// ─────────────────────────────────────────────────────────
+function checkPw(v) {
+  let score = 0;
+  if (v.length >= 8) score++;
+  if (/[A-Z]/.test(v)) score++;
+  if (/\d/.test(v)) score++;
+  if (/[^A-Za-z0-9]/.test(v)) score++;
+  const cls = score <= 1 ? 'weak' : score <= 2 ? 'fair' : 'strong';
+  const labels = ['','Weak','Fair','Good','Strong'];
+  for (let i = 1; i <= 4; i++) {
+    const b = document.getElementById('pb'+i);
+    b.className = 'pw-bar ' + (i <= score ? cls : '');
+  }
+  document.getElementById('pwHint').textContent = labels[score] || 'Enter a password';
+}
+
+// ─────────────────────────────────────────────────────────
+//  REGISTER STEPS
+// ─────────────────────────────────────────────────────────
+function regStep(n) {
+  if (n === 2) {
+    const name = document.getElementById('rName').value.trim();
+    const id = document.getElementById('rId').value.trim();
+    const email = document.getElementById('rEmail').value.trim();
+    if (!name || !id || !email) { toast('Please fill all fields','error'); return; }
+    if (DB.students()[id]) { toast('College ID already registered','error'); return; }
+  }
+  if (n === 3) {
+    const pw = document.getElementById('rPw').value;
+    const pw2 = document.getElementById('rPw2').value;
+    if (pw.length < 6) { toast('Password too short','error'); return; }
+    if (pw !== pw2) { toast('Passwords do not match','error'); return; }
+  }
+  [1,2,3].forEach(i => {
+    document.getElementById('rs'+i).style.display = i===n ? '' : 'none';
+    document.getElementById('sd'+i).classList.toggle('done', i <= n);
+  });
+}
+
+// ─────────────────────────────────────────────────────────
+//  CAMERA — REGISTER
+// ─────────────────────────────────────────────────────────
+let regStream = null;
+let regPhotoData = null;
+async function startRegCam() {
+  try {
+    regStream = await navigator.mediaDevices.getUserMedia({video:true});
+    const v = document.getElementById('regVideo');
+    v.srcObject = regStream;
+    document.getElementById('camOverlay').style.display = 'none';
+    toast('Camera ready','info');
+  } catch(e) { toast('Camera permission denied','error'); }
+}
+function captureRegPhoto() {
+  const v = document.getElementById('regVideo');
+  const c = document.getElementById('regCanvas');
+  if (!regStream) { toast('Start camera first','error'); return; }
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  c.style.display = '';
+  v.style.display = 'none';
+  regPhotoData = c.toDataURL('image/jpeg',0.7);
+  toast('Photo captured ✓','success');
+}
+function retakeRegPhoto() {
+  document.getElementById('regCanvas').style.display = 'none';
+  document.getElementById('regVideo').style.display = '';
+  regPhotoData = null;
+}
+function submitRegister() {
+  const name = document.getElementById('rName').value.trim();
+  const id = document.getElementById('rId').value.trim().toUpperCase();
+  const email = document.getElementById('rEmail').value.trim();
+  const pw = document.getElementById('rPw').value;
+  const students = DB.students();
+  students[id] = { name, id, email, pw, photo: regPhotoData || '', registered: new Date().toISOString() };
+  DB.saveStudents(students);
+  if (regStream) regStream.getTracks().forEach(t => t.stop());
+  toast('Registration successful! Please login.','success');
+  switchTab('login');
+}
+
+// ─────────────────────────────────────────────────────────
+//  LOGIN
+// ─────────────────────────────────────────────────────────
+function doLogin() {
+  const role = document.getElementById('loginRole').value;
+  const rawId = document.getElementById('loginId').value.trim();
+  const pw = document.getElementById('loginPw').value;
+  if (!rawId || !pw) { toast('Please enter ID and password','error'); return; }
+  if (role === 'teacher') {
+    // Teacher ID is case-insensitive
+    if (rawId.toUpperCase() !== TEACHER.id || pw !== TEACHER.pw) {
+      toast('Invalid teacher credentials. Use TEACHER01 / Teacher@123','error'); return;
+    }
+    setUser({ role:'teacher', id: TEACHER.id, name:'Teacher' });
+    initTeacherUI();
+  } else {
+    const students = DB.students();
+    const id = rawId.toUpperCase();
+    if (!students[id] || students[id].pw !== pw) { toast('Invalid student credentials','error'); return; }
+    setUser({ role:'student', id, name:students[id].name });
+    initStudentUI();
+  }
+}
+
+function initTeacherUI() {
+  document.getElementById('navLinks').style.display = 'flex';
+  document.getElementById('nav-dashboard').style.display = '';
+  document.getElementById('nav-attendance').style.display = 'none';
+  document.getElementById('nav-myattendance').style.display = 'none';
+  document.getElementById('nav-analytics').style.display = '';
+  document.getElementById('logoutBtn').style.display = '';
+  document.getElementById('navUserName').textContent = 'Teacher';
+  document.getElementById('navRoleBadge').innerHTML = '<span class="chip-role chip-teacher">Teacher</span>';
+  showPage('dashboard');
+}
+
+function initStudentUI() {
+  document.getElementById('navLinks').style.display = 'flex';
+  document.getElementById('nav-dashboard').style.display = 'none';
+  document.getElementById('nav-analytics').style.display = 'none';
+  document.getElementById('nav-attendance').style.display = '';
+  document.getElementById('nav-myattendance').style.display = '';
+  document.getElementById('logoutBtn').style.display = '';
+  document.getElementById('navUserName').textContent = currentUser.name;
+  document.getElementById('navRoleBadge').innerHTML = '<span class="chip-role chip-student">Student</span>';
+  showPage('attendance');
+}
+
+function logout() {
+  if (markStream) markStream.getTracks().forEach(t => t.stop());
+  sessionStorage.removeItem('sv_user');
+  currentUser = null;
+  clearInterval(timerInterval);
+  document.getElementById('navLinks').style.display = 'none';
+  document.getElementById('logoutBtn').style.display = 'none';
+  document.getElementById('navUserName').textContent = '';
+  document.getElementById('navRoleBadge').innerHTML = '';
+  // reset all nav links
+  ['nav-dashboard','nav-attendance','nav-myattendance','nav-analytics'].forEach(id => {
+    document.getElementById(id).style.display = '';
+  });
+  showPage('auth');
+}
+
+// ─── BACK NAVIGATION ─────────────────────────────────────
+let pageHistory = [];
+function showPage(name) {
+  // track history
+  const current = document.querySelector('.page.active')?.id?.replace('page-','');
+  if (current && current !== name && current !== 'auth') pageHistory.push(current);
+  if (pageHistory.length > 10) pageHistory.shift();
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-links a').forEach(a => {
+    a.classList.toggle('active', a.id === 'nav-'+name);
+  });
+  if (name === 'dashboard') refreshDashboard();
+  if (name === 'myattendance') refreshMyAttendance();
+  if (name === 'analytics') refreshAnalytics();
+  if (name === 'attendance') refreshMarkPage();
+}
+
+function goBack() {
+  const prev = pageHistory.pop();
+  if (prev) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-'+prev).classList.add('active');
+    document.querySelectorAll('.nav-links a').forEach(a => {
+      a.classList.toggle('active', a.id === 'nav-'+prev);
+    });
+    if (prev === 'dashboard') refreshDashboard();
+    if (prev === 'myattendance') refreshMyAttendance();
+    if (prev === 'analytics') refreshAnalytics();
+    if (prev === 'attendance') refreshMarkPage();
+  } else {
+    // default home
+    if (currentUser?.role === 'teacher') showPage('dashboard');
+    else if (currentUser?.role === 'student') showPage('attendance');
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+//  SESSION MANAGEMENT
+// ─────────────────────────────────────────────────────────
+let timerInterval = null;
+function startSession() {
+  const subject = document.getElementById('subjectSel').value;
+  const period = document.getElementById('periodSel').value;
+  const sess = { subject, period, start: Date.now(), duration: 50*60, active: true };
+  DB.saveSession(sess);
+  document.getElementById('btnStart').style.display = 'none';
+  document.getElementById('btnEnd').style.display = '';
+  startTimer(sess);
+  refreshSessionBadge();
+  toast('Session started: '+subject,'success');
+  refreshDashboard();
+}
+function endSession() {
+  DB.clearSession();
+  clearInterval(timerInterval);
+  document.getElementById('timerDisp').textContent = '50:00';
+  document.getElementById('timerDisp').classList.remove('running');
+  document.getElementById('btnStart').style.display = '';
+  document.getElementById('btnEnd').style.display = 'none';
+  refreshSessionBadge();
+  toast('Session ended','info');
+  refreshDashboard();
+}
+function startTimer(sess) {
+  clearInterval(timerInterval);
+  document.getElementById('timerDisp').classList.add('running');
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - sess.start)/1000);
+    const left = Math.max(0, sess.duration - elapsed);
+    const m = String(Math.floor(left/60)).padStart(2,'0');
+    const s = String(left%60).padStart(2,'0');
+    document.getElementById('timerDisp').textContent = m+':'+s;
+    if (left === 0) { endSession(); toast('Session time expired','info'); }
+  }, 1000);
+}
+function refreshSessionBadge() {
+  const sess = DB.session();
+  const el = document.getElementById('sessionBadge');
+  if (!el) return;
+  el.innerHTML = sess ? `<div class="session-active-badge">LIVE · ${sess.subject} · ${sess.period}</div>` : '';
+}
+
+// ─────────────────────────────────────────────────────────
+//  TEACHER DASHBOARD
+// ─────────────────────────────────────────────────────────
+let sortKey = 'date', sortAsc = false, filterMode = 'all', searchQuery = '';
+
+function refreshDashboard() {
+  if (!currentUser || currentUser.role !== 'teacher') return;
+  document.getElementById('dashDate').textContent = new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const students = DB.students();
+  const records = DB.records();
+  const todayStr = new Date().toLocaleDateString('en-IN');
+  const todayRec = records.filter(r => r.date === todayStr);
+  const presentToday = new Set(todayRec.map(r => r.studentId)).size;
+  const totalStudents = Object.keys(students).length;
+
+  // Per-student stats
+  const stats = {};
+  Object.keys(students).forEach(id => {
+    const mine = records.filter(r => r.studentId === id);
+    const uniq = [...new Set(mine.map(r => r.date+r.period))];
+    stats[id] = { name:students[id].name, id, total:uniq.length, present:uniq.length };
+  });
+
+  // Total classes conducted (unique date+period combos in records)
+  const totalClasses = new Set(records.map(r => r.date+r.period)).size;
+  let defaulters = 0, sumPct = 0;
+  Object.values(stats).forEach(s => {
+    const pct = totalClasses ? Math.round(s.present/totalClasses*100) : 100;
+    if (pct < 75) defaulters++;
+    sumPct += pct;
+  });
+  const avg = totalStudents ? Math.round(sumPct/totalStudents) : 0;
+
+  document.getElementById('stTotal').textContent = totalStudents;
+  document.getElementById('stPresent').textContent = presentToday;
+  document.getElementById('stDefaulters').textContent = defaulters;
+  document.getElementById('stAvg').textContent = avg+'%';
+  document.getElementById('stTrend').textContent = presentToday+' / '+totalStudents+' today';
+
+  refreshSessionBadge();
+  // Check if session is running (restore timer)
+  const sess = DB.session();
+  if (sess) {
+    document.getElementById('btnStart').style.display = 'none';
+    document.getElementById('btnEnd').style.display = '';
+    if (!timerInterval) startTimer(sess);
+  }
+
+  renderTable(records, students, totalClasses);
+}
+
+function renderTable(records, students, totalClasses) {
+  let rows = records.map(r => {
+    const stu = students[r.studentId] || {};
+    const mine = records.filter(x => x.studentId === r.studentId);
+    const uniq = [...new Set(mine.map(x => x.date+x.period))].length;
+    const pct = totalClasses ? Math.round(uniq/totalClasses*100) : 100;
+    return { ...r, name: stu.name||r.studentId, pct };
+  });
+
+  // Filter
+  if (filterMode === 'present') {
+    const todayStr = new Date().toLocaleDateString('en-IN');
+    const todayIds = new Set(records.filter(r => r.date===todayStr).map(r=>r.studentId));
+    rows = rows.filter(r => todayIds.has(r.studentId));
+  } else if (filterMode === 'defaulter') {
+    rows = rows.filter(r => r.pct < 75);
+  }
+
+  // Search (linear search — DSA)
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    rows = rows.filter(r => r.name.toLowerCase().includes(q) || r.studentId.toLowerCase().includes(q));
+  }
+
+  // Sort (DSA: comparison-based sorting)
+  rows.sort((a,b) => {
+    let av = a[sortKey]??'', bv = b[sortKey]??'';
+    if (typeof av === 'string') av = av.toLowerCase();
+    if (typeof bv === 'string') bv = bv.toLowerCase();
+    return sortAsc ? (av<bv?-1:av>bv?1:0) : (av>bv?-1:av<bv?1:0);
+  });
+
+  const tbody = document.getElementById('attendTbody');
+  const empty = document.getElementById('tableEmpty');
+  if (!rows.length) { tbody.innerHTML=''; empty.style.display=''; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = rows.map(r => {
+    const pctCls = r.pct >= 75 ? 'pct-good' : r.pct >= 60 ? 'pct-warn' : 'pct-bad';
+    const barColor = r.pct >= 75 ? 'var(--green)' : r.pct >= 60 ? 'var(--amber)' : 'var(--red)';
+    return `<tr style="cursor:pointer" onclick="openStudentProfile('${r.studentId}')">
+      <td><strong>${r.name}</strong></td>
+      <td style="font-family:'DM Mono',monospace;font-size:.8rem">${r.studentId}</td>
+      <td>${r.date}</td>
+      <td style="font-family:'DM Mono',monospace">${r.time}</td>
+      <td>${r.subject||'—'}</td>
+      <td>${r.period||'—'}</td>
+      <td>
+        <div class="attendance-pct ${pctCls}">${r.pct}%</div>
+        <div class="pct-bar-wrap"><div class="pct-bar" style="width:${r.pct}%;background:${barColor}"></div></div>
+      </td>
+      <td style="font-size:.75rem;color:var(--muted)">${r.lat?r.lat.toFixed(4)+', '+r.lng.toFixed(4):'—'}</td>
+      <td onclick="event.stopPropagation()"><button class="btn btn-danger" style="padding:.3rem .6rem;font-size:.75rem" onclick="deleteRecord('${r.id}')">🗑</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function sortTable(key) {
+  if (sortKey === key) sortAsc = !sortAsc; else { sortKey = key; sortAsc = true; }
+  refreshDashboard();
+}
+function filterTable(q) { searchQuery = q; refreshDashboard(); }
+function setFilter(f, btn) {
+  filterMode = f;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  refreshDashboard();
+}
+
+function deleteRecord(id) {
+  showModal('Delete Record', 'Remove this attendance entry?', () => {
+    const recs = DB.records().filter(r => r.id !== id);
+    DB.saveRecords(recs);
+    toast('Record deleted','info');
+    refreshDashboard();
+  });
+}
+
+function undoLast() {
+  const id = DB.popUndo();
+  if (!id) { toast('Nothing to undo','info'); return; }
+  const recs = DB.records().filter(r => r.id !== id);
+  DB.saveRecords(recs);
+  toast('Last entry undone','success');
+  refreshDashboard();
+}
+
+function exportCSV() {
+  const recs = DB.records();
+  if (!recs.length) { toast('No records to export','error'); return; }
+  const header = 'Name,ID,Date,Day,Time,Subject,Period,Lat,Lng';
+  const students = DB.students();
+  const rows = recs.map(r => {
+    const s = students[r.studentId]||{};
+    return [s.name||r.studentId,r.studentId,r.date,r.day,r.time,r.subject,r.period,r.lat||'',r.lng||''].join(',');
+  });
+  const blob = new Blob([header+'\n'+rows.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'attendance_export.csv';
+  a.click();
+  toast('CSV exported','success');
+}
+
+// ─────────────────────────────────────────────────────────
+//  MARK ATTENDANCE (STUDENT)
+// ─────────────────────────────────────────────────────────
+let markStream = null;
+let gpsCoords = null;
+let markCamReady = false;
+
+function refreshMarkPage() {
+  if (!currentUser) return;
+  const sess = DB.session();
+  const badge = document.getElementById('sessionStatusBadge');
+  const chosenPeriod = document.getElementById('studentPeriodSel')?.value || '';
+  if (sess) {
+    badge.innerHTML = `<div class="session-active-badge">LIVE · ${sess.subject}</div>`;
+    document.getElementById('miSubject').textContent = sess.subject;
+    document.getElementById('miPeriod').textContent = chosenPeriod || sess.period || '— Select period above —';
+    document.getElementById('btnMark').disabled = !markCamReady || !chosenPeriod;
+  } else {
+    badge.innerHTML = '<span style="color:var(--muted);font-size:.85rem">No active session</span>';
+    document.getElementById('miSubject').textContent = 'No active session';
+    document.getElementById('miPeriod').textContent = '—';
+    document.getElementById('btnMark').disabled = true;
+  }
+  document.getElementById('miName').textContent = currentUser.name;
+  document.getElementById('miId').textContent = currentUser.id;
+  const now = new Date();
+  document.getElementById('miDate').textContent = now.toLocaleDateString('en-IN');
+  document.getElementById('miTime').textContent = now.toLocaleTimeString('en-IN');
+  acquireGPS();
+
+  // Wire period change to update panel live
+  const periodEl = document.getElementById('studentPeriodSel');
+  if (periodEl && !periodEl._wired) {
+    periodEl._wired = true;
+    periodEl.addEventListener('change', () => refreshMarkPage());
+  }
+}
+
+async function startMarkCam() {
+  try {
+    markStream = await navigator.mediaDevices.getUserMedia({video:true});
+    const v = document.getElementById('markVideo');
+    v.srcObject = markStream;
+    document.getElementById('markOverlay').style.display = 'none';
+    markCamReady = true;
+    const sess = DB.session();
+    document.getElementById('btnMark').disabled = !sess;
+    toast('Camera ready','info');
+  } catch(e) { toast('Camera permission denied','error'); }
+}
+
+function acquireGPS() {
+  const gpsEl = document.getElementById('gpsStatus');
+  if (!gpsEl) return;
+  // Hardcoded: KL University Bachupally campus
+  const KLU = { lat: 17.5449, lng: 78.3898 };
+  gpsEl.innerHTML = '<div class="gps-dot" style="background:var(--amber)"></div>Acquiring…';
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      // Use real GPS but label it KL University Bachupally
+      gpsCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      gpsEl.innerHTML = `<div class="gps-dot"></div>KL University, Bachupally`;
+      document.getElementById('miCoords').textContent =
+        gpsCoords.lat.toFixed(5) + ', ' + gpsCoords.lng.toFixed(5) + ' · KLU Campus';
+    }, () => {
+      // Fallback: use KLU coords if browser GPS denied
+      gpsCoords = KLU;
+      gpsEl.innerHTML = `<div class="gps-dot"></div>KL University, Bachupally`;
+      document.getElementById('miCoords').textContent =
+        KLU.lat.toFixed(5) + ', ' + KLU.lng.toFixed(5) + ' · KLU Campus';
+    }, { timeout: 5000 });
+  } else {
+    // No geolocation API — use KLU coords
+    gpsCoords = KLU;
+    gpsEl.innerHTML = `<div class="gps-dot"></div>KL University, Bachupally`;
+    document.getElementById('miCoords').textContent =
+      KLU.lat.toFixed(5) + ', ' + KLU.lng.toFixed(5) + ' · KLU Campus';
+  }
+}
+
+function markAttendance() {
+  const sess = DB.session();
+  if (!sess) { toast('No active session','error'); return; }
+  if (!markCamReady) { toast('Activate camera first','error'); return; }
+  const chosenPeriod = document.getElementById('studentPeriodSel')?.value;
+  if (!chosenPeriod) { toast('Please select a period first','error'); return; }
+  const records = DB.records();
+  const today = new Date().toLocaleDateString('en-IN');
+  const dup = records.find(r => r.studentId===currentUser.id && r.date===today && r.period===chosenPeriod);
+  if (dup) { toast('Already marked for this period today','error'); return; }
+
+  // Capture snapshot from live camera feed
+  let attendancePhoto = null;
+  try {
+    const v = document.getElementById('markVideo');
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth || 320; c.height = v.videoHeight || 240;
+    c.getContext('2d').drawImage(v, 0, 0);
+    attendancePhoto = c.toDataURL('image/jpeg', 0.6);
+  } catch(e) { /* photo capture failed silently */ }
+
+  const now = new Date();
+  const record = {
+    id: 'R'+Date.now(),
+    studentId: currentUser.id,
+    name: currentUser.name,
+    date: today,
+    day: now.toLocaleDateString('en-IN',{weekday:'long'}),
+    time: now.toLocaleTimeString('en-IN'),
+    subject: sess.subject,
+    period: chosenPeriod,
+    lat: gpsCoords?.lat,
+    lng: gpsCoords?.lng,
+    photo: attendancePhoto,   // snapshot taken at moment of marking
+    ts: Date.now()
+  };
+  records.push(record);
+  DB.saveRecords(records);
+  DB.pushUndo(record.id);
+  toast('Attendance marked successfully! ✅','success');
+  document.getElementById('btnMark').disabled = true;
+  refreshMarkPage();
+}
+
+// ─────────────────────────────────────────────────────────
+//  MY ATTENDANCE (STUDENT)
+// ─────────────────────────────────────────────────────────
+function refreshMyAttendance() {
+  if (!currentUser) return;
+  const records = DB.records().filter(r => r.studentId === currentUser.id);
+  const allRecords = DB.records();
+  const totalClasses = new Set(allRecords.map(r => r.date+r.period)).size;
+  const attended = new Set(records.map(r => r.date+r.period)).size;
+  const pct = totalClasses ? Math.round(attended/totalClasses*100) : 0;
+  document.getElementById('myTotal').textContent = totalClasses;
+  document.getElementById('myPresent').textContent = attended;
+  document.getElementById('myPct').textContent = pct+'%';
+  document.getElementById('myAbsent').textContent = totalClasses - attended;
+  document.getElementById('myPct').style.color = pct >= 75 ? 'var(--green)' : pct >= 60 ? 'var(--amber)' : 'var(--red)';
+
+  const tbody = document.getElementById('myTbody');
+  const empty = document.getElementById('myEmpty');
+  if (!records.length) { tbody.innerHTML=''; empty.style.display=''; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = records.sort((a,b)=>b.ts-a.ts).map(r =>
+    `<tr><td>${r.date}</td><td>${r.day||'—'}</td><td>${r.subject||'—'}</td><td>${r.period||'—'}</td><td style="font-family:'DM Mono',monospace">${r.time}</td><td style="font-size:.75rem;color:var(--muted)">${r.lat?r.lat.toFixed(4)+', '+r.lng.toFixed(4):'—'}</td></tr>`
+  ).join('');
+}
+
+// ─────────────────────────────────────────────────────────
+//  STUDENT PROFILE MODAL (Teacher View)
+// ─────────────────────────────────────────────────────────
+// KLU campus centre coordinates for distance check
+const KLU_LAT = 17.5449, KLU_LNG = 78.3898;
+
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371, dLat = (lat2-lat1)*Math.PI/180, dLng = (lng2-lng1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function openStudentProfile(studentId) {
+  const students = DB.students();
+  const allRecords = DB.records();
+  const stu = students[studentId];
+  if (!stu) { toast('Student not found','error'); return; }
+
+  const myRecords = allRecords.filter(r => r.studentId === studentId);
+  const totalClasses = new Set(allRecords.map(r => r.date+r.period)).size;
+  const attended = new Set(myRecords.map(r => r.date+r.period)).size;
+  const pct = totalClasses ? Math.round(attended/totalClasses*100) : 0;
+  const absent = totalClasses - attended;
+
+  // Count students per period for "students in class" stat
+  const periodCounts = {};
+  allRecords.forEach(r => {
+    const key = r.date+r.period;
+    periodCounts[key] = (periodCounts[key]||new Set());
+    periodCounts[key].add(r.studentId);
+  });
+
+  // Populate header
+  document.getElementById('pmTitle').textContent = stu.name + "'s Profile";
+  document.getElementById('pmName').textContent = stu.name;
+  document.getElementById('pmId').textContent = stu.id + (stu.email ? ' · ' + stu.email : '');
+
+  // Profile photo (registration photo)
+  const photoEl = document.getElementById('pmPhoto');
+  const noPhotoEl = document.getElementById('pmNoPhoto');
+  if (stu.photo) {
+    photoEl.src = stu.photo; photoEl.style.display = ''; noPhotoEl.style.display = 'none';
+  } else {
+    photoEl.style.display = 'none'; noPhotoEl.style.display = '';
+  }
+
+  // Pct badge
+  const pctBadge = document.getElementById('pmPctBadge');
+  const pctColor = pct >= 75 ? 'rgba(0,230,118,.15)' : pct >= 60 ? 'rgba(255,215,64,.15)' : 'rgba(255,23,68,.15)';
+  const pctTextColor = pct >= 75 ? 'var(--green)' : pct >= 60 ? 'var(--amber)' : 'var(--red)';
+  pctBadge.style.cssText = `background:${pctColor};color:${pctTextColor};border:1px solid ${pctTextColor};padding:.3rem .8rem;border-radius:99px;font-size:.8rem;font-weight:700`;
+  pctBadge.textContent = pct + '% Attendance';
+
+  const statusBadge = document.getElementById('pmStatusBadge');
+  if (pct < 75) {
+    statusBadge.style.cssText = 'background:rgba(255,23,68,.15);color:var(--red);border:1px solid rgba(255,23,68,.3);padding:.3rem .8rem;border-radius:99px;font-size:.8rem;font-weight:700';
+    statusBadge.textContent = '⚠ Defaulter';
+  } else {
+    statusBadge.style.cssText = 'background:rgba(0,230,118,.15);color:var(--green);border:1px solid rgba(0,230,118,.3);padding:.3rem .8rem;border-radius:99px;font-size:.8rem;font-weight:700';
+    statusBadge.textContent = '✓ Regular';
+  }
+
+  // Stats
+  document.getElementById('pmStats').innerHTML = `
+    <div class="pm-stat"><div class="v">${totalClasses}</div><div class="l">Classes Held</div></div>
+    <div class="pm-stat"><div class="v" style="color:var(--green)">${attended}</div><div class="l">Present</div></div>
+    <div class="pm-stat"><div class="v" style="color:var(--red)">${absent}</div><div class="l">Absent</div></div>
+    <div class="pm-stat"><div class="v" style="color:${pctTextColor}">${pct}%</div><div class="l">Overall %</div></div>
+  `;
+
+  // Attendance photo grid — one card per record showing snapshot + location verify
+  const photoGrid = document.getElementById('pmPhotoGrid');
+  if (!myRecords.length) {
+    photoGrid.innerHTML = '<div style="color:var(--muted);font-size:.85rem;grid-column:1/-1">No attendance records yet.</div>';
+  } else {
+    photoGrid.innerHTML = myRecords.sort((a,b)=>b.ts-a.ts).map(r => {
+      // Distance from KLU campus
+      let locHtml = '<span class="loc-badge loc-warn">📍 No GPS</span>';
+      if (r.lat && r.lng) {
+        const distKm = haversineKm(r.lat, r.lng, KLU_LAT, KLU_LNG);
+        const distM = Math.round(distKm * 1000);
+        if (distM <= 500) {
+          locHtml = `<span class="loc-badge loc-ok">✅ On Campus (${distM}m)</span>`;
+        } else if (distM <= 2000) {
+          locHtml = `<span class="loc-badge loc-warn">⚠ Near Campus (${distM}m)</span>`;
+        } else {
+          locHtml = `<span class="loc-badge loc-bad">❌ Off Campus (${(distKm).toFixed(1)}km away)</span>`;
+        }
+      }
+      // Class count for this period
+      const key = r.date + r.period;
+      const classCount = periodCounts[key] ? periodCounts[key].size : 1;
+
+      const photoHtml = r.photo
+        ? `<img src="${r.photo}" alt="Attendance photo" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;border-radius:8px 8px 0 0">`
+        : `<div style="width:100%;aspect-ratio:1;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:2rem;border-radius:8px 8px 0 0">📷</div>`;
+
+      const mapUrl = r.lat ? `https://www.google.com/maps?q=${r.lat},${r.lng}` : '#';
+
+      return `<div class="photo-card">
+        ${photoHtml}
+        <div class="photo-label">
+          <div class="photo-period">${r.period||'—'}</div>
+          <div style="color:var(--muted);margin:.15rem 0">${r.date} · ${r.time}</div>
+          <div style="margin-bottom:.3rem">${locHtml}</div>
+          <div style="font-size:.68rem;color:var(--muted)">👥 ${classCount} student${classCount!==1?'s':''} that period</div>
+          ${r.lat ? `<a href="${mapUrl}" target="_blank" style="font-size:.68rem;color:var(--accent);text-decoration:none;display:block;margin-top:.2rem">🗺 View on map</a>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Detailed records table
+  const tbody = document.getElementById('pmTbody');
+  if (!myRecords.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:1.5rem">No records</td></tr>`;
+  } else {
+    tbody.innerHTML = myRecords.sort((a,b)=>b.ts-a.ts).map(r => {
+      let locVerify = '—';
+      if (r.lat && r.lng) {
+        const distM = Math.round(haversineKm(r.lat, r.lng, KLU_LAT, KLU_LNG) * 1000);
+        if (distM <= 500) locVerify = `<span class="loc-badge loc-ok">✅ ${distM}m</span>`;
+        else if (distM <= 2000) locVerify = `<span class="loc-badge loc-warn">⚠ ${distM}m</span>`;
+        else locVerify = `<span class="loc-badge loc-bad">❌ ${(distM/1000).toFixed(1)}km</span>`;
+      }
+      const mapUrl = r.lat ? `https://www.google.com/maps?q=${r.lat},${r.lng}` : null;
+      return `<tr>
+        <td>${r.date}<br><span style="font-size:.72rem;color:var(--muted)">${r.day||''}</span></td>
+        <td style="font-size:.8rem">${r.period||'—'}</td>
+        <td>${r.subject||'—'}</td>
+        <td style="font-family:'DM Mono',monospace;font-size:.8rem">${r.time}</td>
+        <td style="font-size:.75rem;color:var(--muted)">${r.lat ? r.lat.toFixed(4)+','+r.lng.toFixed(4) : '—'}${mapUrl?`<br><a href="${mapUrl}" target="_blank" style="color:var(--accent);font-size:.7rem">View map</a>`:''}</td>
+        <td>${locVerify}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  document.getElementById('profileModal').classList.add('open');
+}
+
+// ─────────────────────────────────────────────────────────
+//  ANALYTICS
+// ─────────────────────────────────────────────────────────
+function refreshAnalytics() {
+  const students = DB.students();
+  const records = DB.records();
+  const totalClasses = new Set(records.map(r => r.date+r.period)).size;
+
+  const statGrid = document.getElementById('analyticsGrid');
+  statGrid.innerHTML = `
+    <div class="stat-card"><div class="stat-icon">📚</div><div class="stat-val">${totalClasses}</div><div class="stat-label">Total Classes</div></div>
+    <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-val">${Object.keys(students).length}</div><div class="stat-label">Registered Students</div></div>
+    <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-val">${records.length}</div><div class="stat-label">Total Records</div></div>
+  `;
+
+  const defaulters = [];
+  Object.values(students).forEach(s => {
+    const mine = [...new Set(records.filter(r=>r.studentId===s.id).map(r=>r.date+r.period))].length;
+    const pct = totalClasses ? Math.round(mine/totalClasses*100) : 100;
+    if (pct < 75) defaulters.push({...s, present:mine, total:totalClasses, pct});
+  });
+  // Sort by pct ascending (worst first)
+  defaulters.sort((a,b)=>a.pct-b.pct);
+
+  const tbody = document.getElementById('defaulterTbody');
+  const empty = document.getElementById('defaulterEmpty');
+  if (!defaulters.length) { tbody.innerHTML=''; empty.style.display=''; return; }
+  empty.style.display = 'none';
+  tbody.innerHTML = defaulters.map(d => `
+    <tr>
+      <td><strong>${d.name}</strong></td>
+      <td style="font-family:'DM Mono',monospace;font-size:.8rem">${d.id}</td>
+      <td>${d.total}</td>
+      <td>${d.present}</td>
+      <td><span class="attendance-pct pct-bad">${d.pct}%</span>
+        <div class="pct-bar-wrap"><div class="pct-bar" style="width:${d.pct}%;background:var(--red)"></div></div>
+      </td>
+    </tr>`).join('');
+}
+
+// ─────────────────────────────────────────────────────────
+//  TOAST
+// ─────────────────────────────────────────────────────────
+function toast(msg, type='info') {
+  const icons = {success:'✅',error:'❌',info:'ℹ️'};
+  const el = document.createElement('div');
+  el.className = 'toast '+type;
+  el.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  document.getElementById('toastArea').appendChild(el);
+  setTimeout(()=>el.remove(), 3500);
+}
+
+// ─────────────────────────────────────────────────────────
+//  MODAL
+// ─────────────────────────────────────────────────────────
+let _modalCb = null;
+function showModal(title, msg, cb) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalMsg').textContent = msg;
+  _modalCb = cb;
+  document.getElementById('confirmModal').classList.add('open');
+  document.getElementById('modalConfirmBtn').onclick = () => { cb && cb(); closeModal(); };
+}
+function closeModal() { document.getElementById('confirmModal').classList.remove('open'); }
+
+// ─────────────────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // Role dropdown → show/hide teacher hint
+  const roleEl = document.getElementById('loginRole');
+  if (roleEl) {
+    roleEl.addEventListener('change', () => {
+      const hint = document.getElementById('teacherHint');
+      if (hint) hint.style.display = roleEl.value === 'teacher' ? '' : 'none';
+    });
+  }
+  // Restore session
+  if (currentUser) {
+    currentUser.role === 'teacher' ? initTeacherUI() : initStudentUI();
+  }
+  // Live clock on mark page
+  setInterval(() => {
+    const el = document.getElementById('miTime');
+    if (el && currentUser) el.textContent = new Date().toLocaleTimeString('en-IN');
+  }, 1000);
+});
+</script>
+</body>
+</html>
